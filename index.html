@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ChefDaily - Plan your meals, budget feasibility and grocery lists based on your schedule.">
+    <title>ChefDaily — Mobile-First Micro-App</title>
+    <!-- Tailwind CSS for structure -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        amber: {
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        },
+                        rose: {
+                            500: '#f43f5e',
+                        },
+                        emerald: {
+                            500: '#10b981',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Custom styling for luxury visual presentation -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen flex flex-col justify-start items-center p-3 sm:p-6 md:p-8 relative">
+    <!-- Background blur glowing spots -->
+    <div class="bg-glow-amber top-10 left-10"></div>
+    <div class="bg-glow-rose bottom-20 right-10"></div>
+
+    <!-- Central Micro-App Container -->
+    <main class="w-full max-w-4xl z-10">
+        <!-- Floating Header -->
+        <header class="glass-panel p-4 mb-6 flex justify-between items-center w-full">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center shadow-lg">
+                    <!-- Chef Hat SVG Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5">
+                        Chef<span class="text-amber-500 font-medium">Daily</span>
+                    </h1>
+                    <p class="text-xs text-zinc-400 font-light tracking-wide">Culinary Schedule & Feasibility</p>
+                </div>
+            </div>
+            <!-- Interactive Date & Status Indicator -->
+            <div class="flex items-center gap-2.5">
+                <span class="text-xs font-semibold px-3 py-2 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700/60 hidden sm:inline-flex items-center gap-1.5 h-11">
+                    <span id="connection-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> <span id="connection-status-text">App Ready</span>
+                </span>
+                <button id="api-key-btn" class="w-11 h-11 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-sm text-zinc-300 hover:bg-zinc-700 transition" title="Gemini API Key Settings">
+                    🔑
+                </button>
+                <button id="profile-btn" class="w-11 h-11 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-sm text-zinc-300 hover:bg-zinc-700 transition" title="Chef Profile">
+                    👨‍🍳
+                </button>
+            </div>
+        </header>
+
+        <!-- Input Section -->
+        <section class="glass-panel p-5 sm:p-6 mb-6">
+            <h2 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                <span class="text-amber-500 text-sm">01.</span> Tell ChefDaily about your day
+            </h2>
+            <p class="text-xs text-zinc-400 mb-4">Input your daily schedule, mood, constraints, and time limits to organize your food system instantly.</p>
+
+            <form id="culinary-planner-form" onsubmit="event.preventDefault();">
+                <div class="mb-4 relative">
+                    <textarea 
+                        id="day-description-input"
+                        class="custom-input w-full p-4 text-sm sm:text-base focus:ring-1 focus:ring-amber-500 focus:border-amber-500 h-28 resize-none placeholder-zinc-500" 
+                        placeholder="e.g. Busy day, working late, need quick meals under 20 mins, high protein, limited cooking gear..."
+                    ></textarea>
+                    <!-- Input character or clear hint -->
+                    <span class="absolute bottom-2.5 right-3 text-[10px] text-zinc-500">AI Enabled Generator</span>
+                </div>
+
+                <!-- Suggestion Pills -->
+                <div class="mb-5">
+                    <p class="text-xs font-semibold text-zinc-400 mb-2">Or try a preset scenario:</p>
+                    <div class="flex flex-wrap gap-2 overflow-x-auto pb-1" id="presets-container">
+                        <button type="button" class="suggestion-pill px-3 py-1.5 text-xs font-medium" data-preset="busy-late">
+                            🏃‍♂️ Busy day, working late
+                        </button>
+                        <button type="button" class="suggestion-pill px-3 py-1.5 text-xs font-medium" data-preset="gym-day">
+                            💪 Gym day, high protein prep
+                        </button>
+                        <button type="button" class="suggestion-pill px-3 py-1.5 text-xs font-medium" data-preset="family-budget">
+                            💸 Family dinners, tight budget
+                        </button>
+                        <button type="button" class="suggestion-pill px-3 py-1.5 text-xs font-medium" data-preset="lazy-sunday">
+                            🛋️ Lazy Sunday, cozy brunch
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Budget and Dietary Controls Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 pt-2 border-t border-zinc-800/80">
+                    <!-- Target Budget Slider -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="budget-range" class="text-xs font-bold text-zinc-300">Target Meal Budget</label>
+                            <span class="text-xs font-extrabold text-amber-500" id="budget-value-display">$25.00</span>
+                        </div>
+                        <input 
+                            type="range" 
+                            id="budget-range" 
+                            min="10" 
+                            max="80" 
+                            value="25" 
+                            class="w-full"
+                        >
+                        <div class="flex justify-between text-[10px] text-zinc-500 mt-1">
+                            <span>$10 (Frugal)</span>
+                            <span>$80 (Premium)</span>
+                        </div>
+                    </div>
+
+                    <!-- Dietary Select -->
+                    <div>
+                        <label for="dietary-select" class="block text-xs font-bold text-zinc-300 mb-2">Dietary Focus</label>
+                        <select id="dietary-select" class="custom-input w-full p-2.5 text-xs bg-zinc-900 border-zinc-800 text-zinc-300">
+                            <option value="none">Standard Diet (No restriction)</option>
+                            <option value="high-protein">High Protein Focus</option>
+                            <option value="vegetarian">Plant-based / Vegetarian</option>
+                            <option value="keto">Keto / Low-Carb</option>
+                            <option value="gluten-free">Gluten-Free</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <button 
+                    type="submit" 
+                    id="submit-btn" 
+                    class="btn-primary w-full py-3.5 flex items-center justify-center gap-2 group text-sm"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform group-hover:rotate-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <span>Generate ChefDaily Plan</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Segmented Results Section -->
+        <section id="results-section" class="w-full relative min-h-[300px]">
+            <!-- Loading Indicator -->
+            <div id="loading-indicator" class="hidden absolute inset-0 flex flex-col justify-center items-center bg-[#09090b]/80 backdrop-blur-sm z-20 rounded-2xl">
+                <div class="cooking-loader mb-4">
+                    <div></div>
+                    <div></div>
+                </div>
+                <p class="text-sm font-semibold text-amber-500 tracking-wider animate-pulse">CHEFDAILY AI WRITING RECIPES...</p>
+                <p class="text-xs text-zinc-400 mt-1">Calculating budgets and portioning lists</p>
+            </div>
+
+            <!-- Segmented Results Display Container -->
+            <div id="results-container" class="grid grid-cols-1 md:grid-cols-2 gap-6 anim-fade-in">
+                <!-- CARD 1: Meal Plan -->
+                <div class="glass-panel p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <span class="p-1 rounded bg-amber-500/10 text-amber-500">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </span>
+                                Meal Plan
+                            </h3>
+                            <span class="badge-category badge-meal">Daily Schedule</span>
+                        </div>
+
+                        <!-- Meal Schedule Timeline -->
+                        <div class="space-y-4" id="meal-plan-content">
+                            <!-- Breakfast -->
+                            <div class="flex gap-3 items-start border-l-2 border-amber-500/30 pl-3">
+                                <div class="flex-grow">
+                                    <div class="flex justify-between items-baseline">
+                                        <h4 class="text-xs font-semibold text-zinc-400">BREAKFAST</h4>
+                                        <span class="text-[10px] text-zinc-500">10 mins prep</span>
+                                    </div>
+                                    <p class="text-sm text-zinc-200 font-bold mt-0.5">Avocado Toast with Poached Egg</p>
+                                    <p class="text-xs text-zinc-400">Nutritious, quick, and loaded with healthy fats to boot start your busy schedule.</p>
+                                </div>
+                            </div>
+                            <!-- Lunch -->
+                            <div class="flex gap-3 items-start border-l-2 border-amber-500/30 pl-3">
+                                <div class="flex-grow">
+                                    <div class="flex justify-between items-baseline">
+                                        <h4 class="text-xs font-semibold text-zinc-400">LUNCH</h4>
+                                        <span class="text-[10px] text-zinc-500">15 mins prep</span>
+                                    </div>
+                                    <p class="text-sm text-zinc-200 font-bold mt-0.5">Quick Chicken Caesar Salad Wrap</p>
+                                    <p class="text-xs text-zinc-400">Using pre-cooked chicken slices, crisp romaine lettuce, and low-carb dressing wrap.</p>
+                                </div>
+                            </div>
+                            <!-- Dinner -->
+                            <div class="flex gap-3 items-start border-l-2 border-amber-500/30 pl-3">
+                                <div class="flex-grow">
+                                    <div class="flex justify-between items-baseline">
+                                        <h4 class="text-xs font-semibold text-zinc-400">DINNER</h4>
+                                        <span class="text-[10px] text-zinc-500">20 mins prep</span>
+                                    </div>
+                                    <p class="text-sm text-zinc-200 font-bold mt-0.5">One-Pan Lemon Herb Garlic Salmon</p>
+                                    <p class="text-xs text-zinc-400">Pan-seared salmon fillet paired with quick-steam asparagus and cherry tomatoes.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-zinc-800/80 flex justify-between items-center text-[10px] text-zinc-500">
+                        <span>Estimated Active Cooking Time: <strong>45 mins</strong></span>
+                        <span>Total Cals: <strong>~1,650 kcal</strong></span>
+                    </div>
+                </div>
+
+                <!-- CARD 2: Structured Grocery List -->
+                <div class="glass-panel p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <span class="p-1 rounded bg-amber-500/10 text-amber-500">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                    </svg>
+                                </span>
+                                Structured Grocery List
+                            </h3>
+                            <span class="badge-category badge-meal">Checklist</span>
+                        </div>
+
+                        <!-- Progress Bar tracker -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
+                                <span>Collection Progress</span>
+                                <span id="grocery-progress-percent" class="font-bold text-amber-500">0% Done</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                                <div id="grocery-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-rose-500 w-0 transition-all duration-300"></div>
+                            </div>
+                        </div>
+
+                        <!-- Grocery Items Grouped -->
+                        <div class="space-y-3" id="grocery-list-content">
+                            <!-- Section: Fresh Produce -->
+                            <div>
+                                <h4 class="text-[10px] font-extrabold tracking-wider text-zinc-500 mb-1.5 uppercase">Fresh Produce</h4>
+                                <div class="space-y-1.5">
+                                    <label class="custom-checkbox-container text-xs text-zinc-300">
+                                        <input type="checkbox" class="grocery-item-checkbox">
+                                        <span class="checkmark"></span>
+                                        <span class="todo-text">Avocados (2 pcs), Lemons (2 pcs)</span>
+                                    </label>
+                                    <label class="custom-checkbox-container text-xs text-zinc-300">
+                                        <input type="checkbox" class="grocery-item-checkbox">
+                                        <span class="checkmark"></span>
+                                        <span class="todo-text">Romaine Lettuce, Asparagus (1 bunch)</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Section: Proteins & Dairy -->
+                            <div>
+                                <h4 class="text-[10px] font-extrabold tracking-wider text-zinc-500 mb-1.5 uppercase">Proteins & Dairy</h4>
+                                <div class="space-y-1.5">
+                                    <label class="custom-checkbox-container text-xs text-zinc-300">
+                                        <input type="checkbox" class="grocery-item-checkbox">
+                                        <span class="checkmark"></span>
+                                        <span class="todo-text">Fresh Salmon Fillets (2 servings)</span>
+                                    </label>
+                                    <label class="custom-checkbox-container text-xs text-zinc-300">
+                                        <input type="checkbox" class="grocery-item-checkbox">
+                                        <span class="checkmark"></span>
+                                        <span class="todo-text">Pre-cooked sliced Chicken Breast, Eggs</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Section: Pantry Items -->
+                            <div>
+                                <h4 class="text-[10px] font-extrabold tracking-wider text-zinc-500 mb-1.5 uppercase">Pantry & Grains</h4>
+                                <div class="space-y-1.5">
+                                    <label class="custom-checkbox-container text-xs text-zinc-300">
+                                        <input type="checkbox" class="grocery-item-checkbox">
+                                        <span class="checkmark"></span>
+                                        <span class="todo-text">Whole grain bread, Tortilla wraps</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-zinc-800/80 text-[10px] text-zinc-500 flex justify-between">
+                        <span>Items to purchase: <strong>5 packages</strong></span>
+                        <button id="clear-checkboxes-btn" class="text-amber-500 hover:text-amber-600 transition">Reset Checked</button>
+                    </div>
+                </div>
+
+                <!-- CARD 3: Dynamic Substitutions Panel -->
+                <div class="glass-panel p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <span class="p-1 rounded bg-rose-500/10 text-rose-500">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                    </svg>
+                                </span>
+                                Dynamic Substitutions
+                            </h3>
+                            <span class="badge-category badge-substitution">Diet Swaps</span>
+                        </div>
+
+                        <!-- Ingredient Swaps Container -->
+                        <div class="space-y-3.5" id="substitution-content">
+                            <!-- Substitution Row 1 -->
+                            <div class="bg-zinc-900/60 border border-zinc-800/50 rounded-xl p-3 flex flex-col gap-1.5">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs font-bold text-rose-300">Salmon Fillets</span>
+                                    <span class="text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20 px-1.5 py-0.5 rounded font-mono">92% Match</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 text-xs text-zinc-400">
+                                    <span>Swap with:</span>
+                                    <strong class="text-zinc-200">Firm Tofu Block</strong>
+                                    <span class="text-[10px] text-zinc-500">(Vegan Alternative)</span>
+                                </div>
+                                <p class="text-[10px] text-zinc-500 italic">Reduces total meal prep cost and matches vegetarian requirements smoothly.</p>
+                            </div>
+
+                            <!-- Substitution Row 2 -->
+                            <div class="bg-zinc-900/60 border border-zinc-800/50 rounded-xl p-3 flex flex-col gap-1.5">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs font-bold text-rose-300">Caesar Salad Wrap</span>
+                                    <span class="text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20 px-1.5 py-0.5 rounded font-mono">88% Match</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 text-xs text-zinc-400">
+                                    <span>Swap with:</span>
+                                    <strong class="text-zinc-200">Collard Green Leaves</strong>
+                                    <span class="text-[10px] text-zinc-500">(Keto/Gluten-Free Swap)</span>
+                                </div>
+                                <p class="text-[10px] text-zinc-500 italic">Replaces traditional grain tortilla wrap to cut net carb intake down by 22 grams.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-zinc-800/80 text-[10px] text-zinc-500 flex justify-between">
+                        <span>Click substitution card to adapt plan</span>
+                    </div>
+                </div>
+
+                <!-- CARD 4: Budget Feasibility Indicator -->
+                <div class="glass-panel p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <span class="p-1 rounded bg-emerald-500/10 text-emerald-500">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </span>
+                                Budget Feasibility
+                            </h3>
+                            <span class="badge-category badge-feasibility" id="feasibility-status-badge">FEASIBLE</span>
+                        </div>
+
+                        <!-- Main Feasibility Meter Layout -->
+                        <div class="mb-5 bg-zinc-900/40 p-4 border border-zinc-800/50 rounded-2xl flex flex-col gap-3.5">
+                            <div class="flex justify-between items-baseline border-b border-zinc-800/60 pb-2">
+                                <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">AI Cost Class:</span>
+                                <span id="ai-budget-status" class="text-xs font-extrabold text-amber-500">Low Cost / Budget Friendly</span>
+                            </div>
+                            <!-- Visual Feasibility Gauge (Radial-like horizontal progress meter) -->
+                            <div class="w-full">
+                                <div class="flex justify-between text-[11px] text-zinc-400 mb-1.5">
+                                    <span>Calculated Ingredients Cost</span>
+                                    <span class="font-extrabold text-white" id="indicator-cost-text">$18.45</span>
+                                </div>
+                                <div class="w-full h-3 bg-zinc-800 rounded-full overflow-hidden p-0.5 relative">
+                                    <div id="feasibility-meter-fill" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 73.8%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Cost Breakdown -->
+                            <div class="grid grid-cols-3 gap-2 w-full text-center mt-1">
+                                <div class="bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/40">
+                                    <p class="text-[9px] text-zinc-500 uppercase font-semibold">Breakfast</p>
+                                    <p class="text-xs font-bold text-zinc-300 mt-0.5">$3.20</p>
+                                </div>
+                                <div class="bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/40">
+                                    <p class="text-[9px] text-zinc-500 uppercase font-semibold">Lunch</p>
+                                    <p class="text-xs font-bold text-zinc-300 mt-0.5">$5.75</p>
+                                </div>
+                                <div class="bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/40">
+                                    <p class="text-[9px] text-zinc-500 uppercase font-semibold">Dinner</p>
+                                    <p class="text-xs font-bold text-zinc-300 mt-0.5">$9.50</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Feasibility Logical Indicator Message -->
+                        <div id="feasibility-alert-container" class="border border-emerald-500/20 bg-emerald-500/5 rounded-xl p-3 flex flex-col gap-2.5">
+                            <div class="flex gap-2.5 items-start">
+                                <span class="text-emerald-500 mt-0.5 flex-shrink-0" id="feasibility-alert-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                                <div>
+                                    <h4 class="text-xs font-bold text-zinc-200" id="feasibility-alert-title">Under Budget Goal</h4>
+                                    <p class="text-[10px] text-zinc-400 mt-0.5 leading-relaxed" id="feasibility-alert-desc">Total cost is $18.45, which sits comfortably below your target budget limit of $25.00.</p>
+                                </div>
+                            </div>
+                            <div id="feasibility-tip-container" class="border-t border-emerald-500/10 pt-2.5 flex gap-1.5 items-start text-[10px] text-zinc-400 italic">
+                                <span class="text-xs leading-none">💡</span>
+                                <span><strong>Saving Tip:</strong> <span id="feasibility-tip-text">Greek yogurt instead of sour cream saves $1.20.</span></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-zinc-800/80 text-[10px] text-zinc-500 flex justify-between items-center">
+                        <span>Cost Variance: <strong id="budget-variance-text" class="text-emerald-400">+$6.55</strong></span>
+                        <span>Source: <strong>Local Store Estimates</strong></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer with subtle links -->
+    <footer class="mt-12 mb-6 text-center text-xs text-zinc-600 z-10">
+        <p>&copy; 2026 ChefDaily Inc. Fully responsive responsive mock-up.</p>
+    </footer>
+
+    <!-- API Key Settings Modal -->
+    <div id="api-key-modal" class="hidden fixed inset-0 bg-[#09090b]/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md p-6 relative anim-fade-in border-zinc-700">
+            <button id="modal-close-btn" class="absolute top-4 right-4 text-zinc-400 hover:text-white transition text-lg">&times;</button>
+            <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                <span class="text-amber-500">⚙️</span> Gemini API Settings
+            </h3>
+            <p class="text-xs text-zinc-400 mb-4 leading-relaxed">
+                Connect ChefDaily to Google Gemini to enable live custom AI generation. Your API key is stored safely only in your browser's local storage.
+            </p>
+            <div class="mb-4">
+                <label for="api-key-input" class="block text-xs font-bold text-zinc-300 mb-2">Gemini API Key</label>
+                <input 
+                    type="password" 
+                    id="api-key-input" 
+                    class="custom-input w-full p-3 text-sm focus:ring-1 focus:ring-amber-500 focus:border-amber-500" 
+                    placeholder="AIzaSy..."
+                >
+            </div>
+            <div class="flex gap-2.5 justify-end">
+                <button id="modal-cancel-btn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">Cancel</button>
+                <button id="modal-save-btn" class="btn-primary px-4 py-2 text-xs font-semibold">Save Settings</button>
+            </div>
+            <div class="mt-4 pt-4 border-t border-zinc-800/80 text-[10px] text-zinc-500 text-center">
+                Don't have a key? Get a free key at <a href="https://aistudio.google.com/" target="_blank" class="text-amber-500 hover:underline">Google AI Studio</a>.
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification Banner -->
+    <div id="notification-banner" class="hidden fixed bottom-4 right-4 z-40 bg-zinc-900 border border-zinc-800 text-zinc-300 rounded-xl p-4 shadow-xl max-w-sm anim-fade-in flex gap-3 items-start">
+        <span class="text-amber-500 text-base" id="notification-icon">⚠️</span>
+        <div class="flex-grow">
+            <h4 class="text-xs font-bold text-white" id="notification-title">System Alert</h4>
+            <p class="text-[10px] text-zinc-400 mt-0.5 leading-relaxed" id="notification-message">Message text goes here.</p>
+        </div>
+        <button id="notification-close-btn" class="text-zinc-500 hover:text-zinc-300 text-xs font-bold ml-1">&times;</button>
+    </div>
+
+    <!-- JS logic handling dynamic updates -->
+    <script src="app.js"></script>
+</body>
+</html>
